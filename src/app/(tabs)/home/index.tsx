@@ -1,18 +1,36 @@
-import { Link } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import { FlatList, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+import { HomeHeader } from "@/components/home/home-header";
+import { PostCard } from "@/components/home/post-card";
+import { StoriesRow } from "@/components/home/stories-row";
+import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
+import { openCreatePost } from "@/lib/create-post";
+import { posts, stories } from "@/lib/mock-feed";
+import { colors } from "@/theme/colors";
 
 export default function HomeScreen() {
+  const insets = useSafeAreaInsets();
+
   return (
-    <View className="flex-1 items-center justify-center gap-4 bg-white px-6 dark:bg-black">
-      <Text className="text-2xl font-semibold text-black dark:text-white">Picgram</Text>
-      <Text className="text-center text-neutral-500 dark:text-neutral-400">
-        If this screen is white in light mode and black in dark mode, NativeWind works.
-      </Text>
-      <Link href="/dev-spikes" asChild>
-        <Pressable className="rounded-full bg-black px-5 py-3 active:opacity-80 dark:bg-white">
-          <Text className="font-medium text-white dark:text-black">Open M0 spikes</Text>
-        </Pressable>
-      </Link>
+    <View className="flex-1" style={{ backgroundColor: colors.background, paddingTop: insets.top }}>
+      <StatusBar style="dark" />
+      <HomeHeader onCreatePress={openCreatePost} />
+
+      <FlatList
+        data={posts}
+        keyExtractor={(post) => post.id}
+        renderItem={({ item }) => <PostCard post={item} />}
+        ListHeaderComponent={
+          <View style={{ paddingTop: 5, paddingBottom: 17 }}>
+            <StoriesRow stories={stories} />
+          </View>
+        }
+        ItemSeparatorComponent={() => <View style={{ height: 14 }} />}
+        contentContainerStyle={{ paddingBottom: TAB_BAR_HEIGHT + insets.bottom + 24 }}
+        showsVerticalScrollIndicator={false}
+      />
     </View>
   );
 }

@@ -28,7 +28,10 @@
         }
       ],
       "react-native-compressor",
-      "expo-video"
+      "expo-video",
+      "@clerk/expo",
+      "@clerk/expo-google-signin",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true,

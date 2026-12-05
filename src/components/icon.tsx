@@ -3,7 +3,23 @@ import { Image } from "expo-image";
 import { colors } from "@/theme/colors";
 
 const icons = {
+  "compass": require("../../assets/icons/compass.svg"),
+  "flame": require("../../assets/icons/flame.svg"),
+  "mountain": require("../../assets/icons/mountain.svg"),
+  "arrow-left": require("../../assets/icons/arrow-left.svg"),
+  "at-sign": require("../../assets/icons/at-sign.svg"),
+  "check": require("../../assets/icons/check.svg"),
+  "chevron-right": require("../../assets/icons/chevron-right.svg"),
+  "lock": require("../../assets/icons/lock.svg"),
+  bell: require("../../assets/icons/bell.svg"),
   bookmark: require("../../assets/icons/bookmark.svg"),
+  camera: require("../../assets/icons/camera.svg"),
+  grid: require("../../assets/icons/grid.svg"),
+  link: require("../../assets/icons/link.svg"),
+  "map-pin": require("../../assets/icons/map-pin.svg"),
+  pencil: require("../../assets/icons/pencil.svg"),
+  "play-circle": require("../../assets/icons/play-circle.svg"),
+  share: require("../../assets/icons/share.svg"),
   heart: require("../../assets/icons/heart.svg"),
   "heart-filled": require("../../assets/icons/heart-filled.svg"),
   home: require("../../assets/icons/home.svg"),

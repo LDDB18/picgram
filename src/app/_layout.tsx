@@ -45,6 +45,9 @@ function RootNavigator() {
       <Stack.Protected guard={canBrowse}>
         <Stack.Screen name="(tabs)" />
       </Stack.Protected>
+      <Stack.Protected guard={!!isSignedIn}>
+        <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
+      </Stack.Protected>
       <Stack.Screen
         name="dev-spikes"
         options={{ headerShown: true, title: "M0 spikes", presentation: "modal" }}

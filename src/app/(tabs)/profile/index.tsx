@@ -1,5 +1,5 @@
 import { useAuth } from "@clerk/expo";
-import { useQuery } from "convex/react";
+import { useAction, useQuery } from "convex/react";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
@@ -20,19 +20,25 @@ import { api } from "@convex/_generated/api";
 import { AppHeader } from "@/components/app-header";
 import { Icon } from "@/components/icon";
 import { HighlightsRow } from "@/components/profile/highlights-row";
+import { ConfirmIdentity } from "@/components/profile/confirm-identity";
+import { ProfileMenu } from "@/components/profile/profile-menu";
 import { PostGrid, ProfileTabs, type ProfileTab } from "@/components/profile/post-grid";
 import { ProfileSummary, type SummaryProfile } from "@/components/profile/profile-summary";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { openPost } from "@/hooks/use-post-actions";
 import { useAuthorGrid } from "@/hooks/use-author-grid";
+import { errorMessage } from "@/lib/errors";
 import { setGuestMode } from "@/lib/guest-mode";
+import { openLegalPage } from "@/lib/legal";
 import { myProfile } from "@/lib/mock-profile";
 import { colors } from "@/theme/colors";
 
-const comingSoon = (feature: string) => Alert.alert(feature, "Coming soon.");
-
 export default function ProfileScreen() {
   const { isSignedIn, signOut } = useAuth();
+  const deleteAccount = useAction(api.account.deleteAccount);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [confirmingIdentity, setConfirmingIdentity] = useState(false);
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<ProfileTab>("posts");
   const me = useQuery(api.users.me);
@@ -88,12 +94,39 @@ export default function ProfileScreen() {
     if (layoutMeasurement.height + contentOffset.y > contentSize.height - 400) grid.loadMore();
   };
 
-  const openMenu = () =>
-    Alert.alert(profile.name || profile.username, undefined, [
-      { text: "Settings", onPress: () => comingSoon("Settings") },
-      { text: "Sign out", style: "destructive", onPress: () => signOut() },
-      { text: "Cancel", style: "cancel" },
-    ]);
+  // Runs after the user has confirmed it's them. The server deletes the Clerk user
+  // (with the secret key) and then the Picgram data; on failure nothing is deleted.
+  const runDelete = async () => {
+    setDeleting(true);
+    try {
+      await deleteAccount();
+    } catch (error) {
+      setDeleting(false);
+      Alert.alert("Couldn't delete your account", errorMessage(error));
+      return;
+    }
+    setConfirmingIdentity(false);
+    setDeleting(false);
+    await signOut().catch(() => undefined);
+    router.replace("/sign-in");
+  };
+
+  const confirmDelete = () =>
+    Alert.alert(
+      "Delete your account?",
+      "Your profile, posts, comments, stories and messages will be permanently deleted. This can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Continue",
+          style: "destructive",
+          onPress: () => {
+            setMenuOpen(false);
+            setConfirmingIdentity(true);
+          },
+        },
+      ],
+    );
 
   const shareProfile = () =>
     Share.share({ message: `Follow @${profile.username} on Picgram` });
@@ -111,39 +144,15 @@ export default function ProfileScreen() {
       <AppHeader
         style={{ marginTop: 5, height: 53, paddingRight: 16 }}
         right={
-          <View className="flex-row items-center">
-            <Pressable
-              onPress={() => comingSoon("Notifications")}
-              accessibilityRole="button"
-              accessibilityLabel="Notifications"
-              hitSlop={8}
-              className="active:opacity-60"
-            >
-              <Icon name="bell" size={22} />
-              <View
-                className="absolute rounded-full"
-                style={{
-                  top: 1,
-                  right: 1,
-                  width: 6,
-                  height: 6,
-                  backgroundColor: colors.primary,
-                  borderWidth: 1,
-                  borderColor: colors.background,
-                }}
-              />
-            </Pressable>
-            <Pressable
-              onPress={openMenu}
-              accessibilityRole="button"
-              accessibilityLabel="More options"
-              hitSlop={8}
-              className="active:opacity-60"
-              style={{ marginLeft: 22 }}
-            >
-              <Icon name="more-vertical" size={22} />
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={() => setMenuOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Settings"
+            hitSlop={8}
+            className="active:opacity-60"
+          >
+            <Icon name="settings" size={23} />
+          </Pressable>
         }
       />
 
@@ -188,6 +197,45 @@ export default function ProfileScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <ProfileMenu
+        visible={menuOpen}
+        name={profile.name}
+        username={profile.username}
+        avatarUrl={me.avatarUrl}
+        deleting={deleting}
+        onClose={() => setMenuOpen(false)}
+        onEditProfile={() => {
+          setMenuOpen(false);
+          router.push("/edit-profile");
+        }}
+        onShareProfile={() => {
+          setMenuOpen(false);
+          shareProfile();
+        }}
+        onSignOut={() => {
+          setMenuOpen(false);
+          signOut();
+        }}
+        onPrivacyPolicy={() => {
+          setMenuOpen(false);
+          openLegalPage("privacy");
+        }}
+        onTermsOfService={() => {
+          setMenuOpen(false);
+          openLegalPage("terms");
+        }}
+        onDeleteAccount={confirmDelete}
+      />
+      {confirmingIdentity ? (
+        <ConfirmIdentity
+          actionLabel="Delete account"
+          onVerified={runDelete}
+          onCancel={() => {
+            if (!deleting) setConfirmingIdentity(false);
+          }}
+        />
+      ) : null}
     </View>
   );
 }

@@ -46,6 +46,11 @@ const icons = {
   sparkles: require("../../assets/icons/sparkles.svg"),
   sticker: require("../../assets/icons/sticker.svg"),
   x: require("../../assets/icons/x.svg"),
+  settings: require("../../assets/icons/settings.svg"),
+  "log-out": require("../../assets/icons/log-out.svg"),
+  trash: require("../../assets/icons/trash.svg"),
+  shield: require("../../assets/icons/shield.svg"),
+  "file-text": require("../../assets/icons/file-text.svg"),
 } as const;
 
 export type IconName = keyof typeof icons;

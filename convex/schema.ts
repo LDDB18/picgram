@@ -90,7 +90,8 @@ export default defineSchema({
     userId: v.id("users"),
   })
     .index("by_post_user", ["postId", "userId"])
-    .index("by_post", ["postId"]),
+    .index("by_post", ["postId"])
+    .index("by_user", ["userId"]),
 
   comments: defineTable({
     postId: v.id("posts"),
@@ -100,7 +101,9 @@ export default defineSchema({
     likeCount: v.optional(v.number()),
     // Backdated time, set only on seed data. Real comments use _creationTime.
     createdAt: v.optional(v.number()),
-  }).index("by_post", ["postId"]),
+  })
+    .index("by_post", ["postId"])
+    .index("by_author", ["authorId"]),
 
   // postId is kept so deleting a post can clear its comment likes in batches.
   commentLikes: defineTable({
@@ -110,7 +113,8 @@ export default defineSchema({
   })
     .index("by_comment_user", ["commentId", "userId"])
     .index("by_comment", ["commentId"])
-    .index("by_post", ["postId"]),
+    .index("by_post", ["postId"])
+    .index("by_user", ["userId"]),
 
   conversations: defineTable({
     userA: v.id("users"),
@@ -151,7 +155,8 @@ export default defineSchema({
     viewerId: v.id("users"),
   })
     .index("by_story_viewer", ["storyId", "viewerId"])
-    .index("by_story", ["storyId"]),
+    .index("by_story", ["storyId"])
+    .index("by_viewer", ["viewerId"]),
 
   // At most one unpublished story per user, saved from the create screen.
   storyDrafts: defineTable({

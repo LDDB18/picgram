@@ -31,7 +31,8 @@ export type ErrorCode =
   | "NOT_FOUND"
   | "FORBIDDEN"
   | "INVALID_ARGUMENT"
-  | "USERNAME_TAKEN";
+  | "USERNAME_TAKEN"
+  | "UNAVAILABLE";
 
 export function fail(code: ErrorCode, message: string): never {
   throw new ConvexError({ code, message });

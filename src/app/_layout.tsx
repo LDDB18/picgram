@@ -2,10 +2,13 @@ import "../global.css";
 
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
+import { ConvexReactClient } from "convex/react";
+import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { Stack } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
 
+import { useEnsureUser } from "@/hooks/use-ensure-user";
 import { useGuestMode } from "@/lib/guest-mode";
 
 SplashScreen.preventAutoHideAsync();
@@ -16,10 +19,16 @@ const publishableKey: string = (() => {
   return key;
 })();
 
+const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
+if (!convexUrl) throw new Error("Missing EXPO_PUBLIC_CONVEX_URL in .env.local");
+const convex = new ConvexReactClient(convexUrl, { unsavedChangesWarning: false });
+
 export default function RootLayout() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <RootNavigator />
+      <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
+        <RootNavigator />
+      </ConvexProviderWithClerk>
     </ClerkProvider>
   );
 }
@@ -27,6 +36,7 @@ export default function RootLayout() {
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAuth();
   const isGuest = useGuestMode();
+  useEnsureUser();
 
   // Keep the native splash visible until Clerk has restored the session.
   useEffect(() => {
@@ -47,6 +57,15 @@ function RootNavigator() {
       </Stack.Protected>
       <Stack.Protected guard={!!isSignedIn}>
         <Stack.Screen name="edit-profile" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="create" options={{ presentation: "modal", animation: "slide_from_bottom" }} />
+        <Stack.Screen name="post/[postId]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="chat/[conversationId]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="new-message" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="story/create" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="story/[authorId]" options={{ animation: "fade", contentStyle: { backgroundColor: "#000" } }} />
+      </Stack.Protected>
+      <Stack.Protected guard={canBrowse}>
+        <Stack.Screen name="user/[username]" options={{ animation: "slide_from_right" }} />
       </Stack.Protected>
       <Stack.Screen
         name="dev-spikes"

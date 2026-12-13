@@ -63,9 +63,10 @@ const ROW_ASPECT = 1.54;
 type PostGridProps = {
   posts: GridPost[];
   emptyLabel: string;
+  onPostPress?: (id: string) => void;
 };
 
-export function PostGrid({ posts, emptyLabel }: PostGridProps) {
+export function PostGrid({ posts, emptyLabel, onPostPress }: PostGridProps) {
   const { width } = useWindowDimensions();
   const inner = width - 2 * SIDE - 2 * GAP;
   const middle = (inner * MIDDLE_RATIO) / (2 + MIDDLE_RATIO);
@@ -91,6 +92,7 @@ export function PostGrid({ posts, emptyLabel }: PostGridProps) {
             return (
               <Pressable
                 key={post.id}
+                onPress={onPostPress ? () => onPostPress(post.id) : undefined}
                 accessibilityRole="imagebutton"
                 accessibilityLabel={post.kind === "video" ? "Video post" : "Photo post"}
                 style={{

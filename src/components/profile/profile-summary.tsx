@@ -1,10 +1,32 @@
-import { Image } from "expo-image";
-import { Pressable, Text, View } from "react-native";
+import { Image, type ImageSource } from "expo-image";
+import { ActivityIndicator, Pressable, Text, View } from "react-native";
 
-import { Icon } from "@/components/icon";
+import { Avatar } from "@/components/avatar";
+import { Icon, type IconName } from "@/components/icon";
 import { formatCount } from "@/lib/format";
-import type { Profile } from "@/lib/mock-profile";
 import { colors } from "@/theme/colors";
+
+export type SummaryProfile = {
+  name: string;
+  username: string;
+  avatar: ImageSource | null;
+  cover: ImageSource;
+  bio: string[];
+  location?: string;
+  website?: string;
+  postCount: number;
+  followerCount: number;
+  followingCount: number;
+};
+
+export type PrimaryAction = {
+  label: string;
+  icon?: IconName;
+  onPress: () => void;
+  /** "filled" is the purple Follow button; "soft" the grey Edit/Following one. */
+  variant: "filled" | "soft";
+  busy?: boolean;
+};
 
 const AVATAR_OUTER = 102;
 const AVATAR_PHOTO = 95;
@@ -12,16 +34,20 @@ const COVER_HEIGHT = 110;
 const SHEET_RADIUS = 11;
 
 type ProfileSummaryProps = {
-  profile: Profile;
-  onEditPress: () => void;
+  profile: SummaryProfile;
+  primaryAction: PrimaryAction;
+  /** A second button next to the primary one, e.g. Message on other people's profiles. */
+  secondaryAction?: PrimaryAction;
   onSharePress: () => void;
-  onAvatarPress: () => void;
+  /** Own profile only: shows the camera badge. */
+  onAvatarPress?: () => void;
 };
 
 /** Cover, avatar, stats, bio and the edit/share actions. */
 export function ProfileSummary({
   profile,
-  onEditPress,
+  primaryAction,
+  secondaryAction,
   onSharePress,
   onAvatarPress,
 }: ProfileSummaryProps) {
@@ -48,8 +74,9 @@ export function ProfileSummary({
         {/* Avatar overlapping the cover */}
         <Pressable
           onPress={onAvatarPress}
-          accessibilityRole="button"
-          accessibilityLabel="Change profile photo"
+          disabled={!onAvatarPress}
+          accessibilityRole={onAvatarPress ? "button" : "image"}
+          accessibilityLabel={onAvatarPress ? "Change profile photo" : `${profile.username} profile photo`}
           className="absolute items-center justify-center rounded-full"
           style={{
             top: -43,
@@ -61,11 +88,8 @@ export function ProfileSummary({
             zIndex: 1,
           }}
         >
-          <Image
-            source={profile.avatar}
-            contentFit="cover"
-            style={{ width: AVATAR_PHOTO, height: AVATAR_PHOTO, borderRadius: AVATAR_PHOTO / 2 }}
-          />
+          <Avatar source={profile.avatar} name={profile.name || profile.username} size={AVATAR_PHOTO} />
+          {onAvatarPress ? (
           <View
             className="absolute items-center justify-center rounded-full"
             style={{
@@ -80,6 +104,7 @@ export function ProfileSummary({
           >
             <Icon name="camera" size={13} color="#FFFFFF" />
           </View>
+          ) : null}
         </Pressable>
 
         {/* Stats */}
@@ -104,35 +129,38 @@ export function ProfileSummary({
               </Text>
             ))}
           </View>
-          <View className="flex-row items-center" style={{ marginTop: 4 }}>
-            <Icon name="map-pin" size={12} color={colors.textMuted} />
-            <Text style={{ marginLeft: 6, fontSize: 11.5, color: colors.textMuted }}>
-              {profile.location}
-            </Text>
-            <View style={{ marginLeft: 22 }}>
-              <Icon name="link" size={13} color={colors.primary} />
+          {profile.location || profile.website ? (
+            <View className="flex-row items-center" style={{ marginTop: 4 }}>
+              {profile.location ? (
+                <>
+                  <Icon name="map-pin" size={12} color={colors.textMuted} />
+                  <Text style={{ marginLeft: 6, marginRight: 22, fontSize: 11.5, color: colors.textMuted }}>
+                    {profile.location}
+                  </Text>
+                </>
+              ) : null}
+              {profile.website ? (
+                <>
+                  <Icon name="link" size={13} color={colors.primary} />
+                  <Text
+                    style={{ marginLeft: 6, fontSize: 11.5, fontWeight: "600", color: colors.primary }}
+                  >
+                    {profile.website}
+                  </Text>
+                </>
+              ) : null}
             </View>
-            <Text
-              style={{ marginLeft: 6, fontSize: 11.5, fontWeight: "600", color: colors.primary }}
-            >
-              {profile.website}
-            </Text>
-          </View>
+          ) : null}
         </View>
 
         {/* Actions */}
         <View className="flex-row" style={{ paddingLeft: 14, paddingRight: 12, marginTop: 14 }}>
-          <Pressable
-            onPress={onEditPress}
-            accessibilityRole="button"
-            className="flex-1 flex-row items-center justify-center active:opacity-80"
-            style={{ height: 33, borderRadius: 15, backgroundColor: "#EEEEF4" }}
-          >
-            <Icon name="pencil" size={16} />
-            <Text style={{ marginLeft: 8, fontSize: 14.2, fontWeight: "600", color: colors.text }}>
-              Edit profile
-            </Text>
-          </Pressable>
+          <ActionButton action={primaryAction} />
+          {secondaryAction ? (
+            <View className="flex-1" style={{ marginLeft: 7.5 }}>
+              <ActionButton action={secondaryAction} />
+            </View>
+          ) : null}
           <Pressable
             onPress={onSharePress}
             accessibilityRole="button"
@@ -151,6 +179,37 @@ export function ProfileSummary({
         </View>
       </View>
     </View>
+  );
+}
+
+function ActionButton({ action }: { action: PrimaryAction }) {
+  const filled = action.variant === "filled";
+  return (
+    <Pressable
+      onPress={action.onPress}
+      disabled={action.busy}
+      accessibilityRole="button"
+      className="flex-1 flex-row items-center justify-center active:opacity-80"
+      style={{ height: 33, borderRadius: 15, backgroundColor: filled ? colors.primary : "#EEEEF4" }}
+    >
+      {action.busy ? (
+        <ActivityIndicator size="small" color={filled ? "#FFFFFF" : colors.text} />
+      ) : (
+        <>
+          {action.icon ? <Icon name={action.icon} size={16} color={filled ? "#FFFFFF" : colors.text} /> : null}
+          <Text
+            style={{
+              marginLeft: action.icon ? 8 : 0,
+              fontSize: 14.2,
+              fontWeight: "600",
+              color: filled ? "#FFFFFF" : colors.text,
+            }}
+          >
+            {action.label}
+          </Text>
+        </>
+      )}
+    </Pressable>
   );
 }
 

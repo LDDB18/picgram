@@ -1,9 +1,5 @@
 import { Stack } from "expo-router";
 
 export default function MessagesLayout() {
-  return (
-    <Stack>
-      <Stack.Screen name="index" options={{ title: "Messages" }} />
-    </Stack>
-  );
+  return <Stack screenOptions={{ headerShown: false }} />;
 }

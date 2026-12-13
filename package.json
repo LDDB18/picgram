@@ -5,8 +5,9 @@
   "dependencies": {
     "@clerk/expo": "^4.18.2",
     "@clerk/expo-google-signin": "^1.1.1",
+    "@expo-google-fonts/sacramento": "^0.4.1",
     "@expo/ui": "~58.0.30",
-    "convex": "^1.51.0",
+    "convex": "^1.51.2",
     "expo": "~58.1.0",
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
@@ -51,7 +52,9 @@
     "android": "expo run:android",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "convex:dev": "convex dev"
+    "convex:dev": "convex dev",
+    "seed": "node scripts/seed.mjs",
+    "seed:clear": "node scripts/seed.mjs --clear"
   },
   "private": true
 }

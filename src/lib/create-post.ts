@@ -1,6 +1,5 @@
-import { Alert } from "react-native";
+import { router } from "expo-router";
 
-// TODO(M2): open the create-post modal once it exists.
 export function openCreatePost() {
-  Alert.alert("Create post", "Posting is coming soon.");
+  router.push("/create");
 }

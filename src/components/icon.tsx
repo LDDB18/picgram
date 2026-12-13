@@ -4,6 +4,7 @@ import { colors } from "@/theme/colors";
 
 const icons = {
   "compass": require("../../assets/icons/compass.svg"),
+  "compass-filled": require("../../assets/icons/compass-filled.svg"),
   "flame": require("../../assets/icons/flame.svg"),
   "mountain": require("../../assets/icons/mountain.svg"),
   "arrow-left": require("../../assets/icons/arrow-left.svg"),
@@ -14,6 +15,9 @@ const icons = {
   bell: require("../../assets/icons/bell.svg"),
   bookmark: require("../../assets/icons/bookmark.svg"),
   camera: require("../../assets/icons/camera.svg"),
+  "check-check": require("../../assets/icons/check-check.svg"),
+  image: require("../../assets/icons/image.svg"),
+  "square-pen": require("../../assets/icons/square-pen.svg"),
   grid: require("../../assets/icons/grid.svg"),
   link: require("../../assets/icons/link.svg"),
   "map-pin": require("../../assets/icons/map-pin.svg"),
@@ -35,6 +39,13 @@ const icons = {
   send: require("../../assets/icons/send.svg"),
   user: require("../../assets/icons/user.svg"),
   "user-filled": require("../../assets/icons/user-filled.svg"),
+  "doodle-heart": require("../../assets/icons/doodle-heart.svg"),
+  download: require("../../assets/icons/download.svg"),
+  "map-pin-filled": require("../../assets/icons/map-pin-filled.svg"),
+  music: require("../../assets/icons/music.svg"),
+  sparkles: require("../../assets/icons/sparkles.svg"),
+  sticker: require("../../assets/icons/sticker.svg"),
+  x: require("../../assets/icons/x.svg"),
 } as const;
 
 export type IconName = keyof typeof icons;

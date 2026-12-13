@@ -133,7 +133,19 @@ export default function SignInScreen() {
             </Text>
           </Pressable>
 
-          <Pressable onPress={handleSkip} hitSlop={10} accessibilityRole="button" style={{ marginTop: 44 }}>
+          <Pressable
+            onPress={() => router.push("/email")}
+            disabled={isSigningIn}
+            accessibilityRole="button"
+            className="mt-4 w-full items-center justify-center rounded-full border-2 border-white/90 active:opacity-80"
+            style={{ height: 70 }}
+          >
+            <Text className="text-white" style={{ fontSize: 20, fontWeight: "600" }}>
+              Continue with email
+            </Text>
+          </Pressable>
+
+          <Pressable onPress={handleSkip} hitSlop={10} accessibilityRole="button" style={{ marginTop: 36 }}>
             <Text
               className="text-white underline"
               style={{ fontSize: 20, fontWeight: "500" }}

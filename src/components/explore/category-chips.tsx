@@ -17,7 +17,7 @@ export function CategoryChips({ active, onChange }: CategoryChipsProps) {
     <ScrollView
       horizontal
       showsHorizontalScrollIndicator={false}
-      contentContainerStyle={{ paddingHorizontal: 11, gap: 8 }}
+      contentContainerStyle={{ paddingHorizontal: 11, gap: 9 }}
     >
       {exploreCategories.map((category) => {
         const selected = category.key === active;
@@ -29,7 +29,7 @@ export function CategoryChips({ active, onChange }: CategoryChipsProps) {
             accessibilityState={{ selected }}
             className="flex-row items-center rounded-full active:opacity-80"
             style={{
-              height: 31,
+              height: 33.5,
               paddingLeft: 10,
               paddingRight: 11.5,
               borderWidth: 1,
@@ -41,7 +41,7 @@ export function CategoryChips({ active, onChange }: CategoryChipsProps) {
             <Text
               style={{
                 marginLeft: 7,
-                fontSize: 12,
+                fontSize: 12.5,
                 fontWeight: selected ? "500" : "400",
                 color: selected ? ACTIVE_TEXT : colors.text,
               }}

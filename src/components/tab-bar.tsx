@@ -1,17 +1,19 @@
+import { useQuery } from "convex/react";
 import type { BottomTabBarProps } from "expo-router/tabs";
 import { Pressable, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { api } from "@convex/_generated/api";
 import { Icon, type IconName } from "@/components/icon";
 import { colors } from "@/theme/colors";
 
 export const TAB_BAR_HEIGHT = 54;
 
-const tabs: Record<string, { label: string; icon: IconName; activeIcon: IconName; badge?: number }> =
+const tabs: Record<string, { label: string; icon: IconName; activeIcon: IconName }> =
   {
     home: { label: "Home", icon: "home", activeIcon: "home-filled" },
-    explore: { label: "Explore", icon: "search", activeIcon: "search-bold" },
-    messages: { label: "Messages", icon: "messages", activeIcon: "messages-filled", badge: 3 },
+    explore: { label: "Explore", icon: "search", activeIcon: "compass-filled" },
+    messages: { label: "Messages", icon: "messages", activeIcon: "messages-filled" },
     profile: { label: "Profile", icon: "user", activeIcon: "user-filled" },
   };
 
@@ -23,9 +25,12 @@ export function PicgramTabBar({ state, emitter, navigateToTab, onCreatePress }: 
   const insets = useSafeAreaInsets();
   const routes = state.routes.filter((route) => route.name in tabs);
   const middle = Math.ceil(routes.length / 2);
+  // Conversations with unread messages; 0 for guests.
+  const unread = useQuery(api.messages.unreadCount) ?? 0;
 
   const renderTab = (route: (typeof state.routes)[number]) => {
     const tab = tabs[route.name];
+    const badge = route.name === "messages" && unread > 0 ? (unread > 9 ? "9+" : String(unread)) : null;
     const focused = state.routes[state.index]?.key === route.key;
     const color = focused ? colors.primary : colors.text;
 
@@ -40,13 +45,13 @@ export function PicgramTabBar({ state, emitter, navigateToTab, onCreatePress }: 
         onPress={onPress}
         accessibilityRole="tab"
         accessibilityState={{ selected: focused }}
-        accessibilityLabel={tab.badge ? `${tab.label}, ${tab.badge} unread` : tab.label}
+        accessibilityLabel={badge ? `${tab.label}, ${badge} unread` : tab.label}
         className="flex-1 items-center justify-center"
         style={{ height: TAB_BAR_HEIGHT }}
       >
         <View>
           <Icon name={focused ? tab.activeIcon : tab.icon} size={22} color={color} />
-          {tab.badge ? (
+          {badge ? (
             <View
               className="absolute items-center justify-center rounded-full"
               style={{
@@ -58,7 +63,7 @@ export function PicgramTabBar({ state, emitter, navigateToTab, onCreatePress }: 
                 backgroundColor: colors.badge,
               }}
             >
-              <Text style={{ color: "#FFFFFF", fontSize: 9, fontWeight: "700" }}>{tab.badge}</Text>
+              <Text style={{ color: "#FFFFFF", fontSize: 9, fontWeight: "700" }}>{badge}</Text>
             </View>
           ) : null}
         </View>

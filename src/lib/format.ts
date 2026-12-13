@@ -24,3 +24,32 @@ export function formatDuration(ms: number): string {
   const total = Math.round(ms / 1000);
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
+
+/** "10:24" in the device's locale. */
+export function formatClock(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+}
+
+function startOfDay(timestamp: number): number {
+  const date = new Date(timestamp);
+  date.setHours(0, 0, 0, 0);
+  return date.getTime();
+}
+
+export function isSameDay(a: number, b: number): boolean {
+  return startOfDay(a) === startOfDay(b);
+}
+
+/** Chat day separator: "Today", "Yesterday", "Monday", or "8 Dec 2026". */
+export function formatDayLabel(timestamp: number, now = Date.now()): string {
+  const days = Math.round((startOfDay(now) - startOfDay(timestamp)) / 86_400_000);
+  if (days === 0) return "Today";
+  if (days === 1) return "Yesterday";
+  if (days < 7) return new Date(timestamp).toLocaleDateString(undefined, { weekday: "long" });
+  return new Date(timestamp).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** Inbox time: "now", "5m", "3h", "2d", "4w". */
+export function formatShortAgo(timestamp: number, now = Date.now()): string {
+  return formatTimeAgo(timestamp, now).replace(" ago", "");
+}

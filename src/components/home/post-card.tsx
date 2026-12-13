@@ -9,9 +9,11 @@ import {
   View,
 } from "react-native";
 
+import { Avatar } from "@/components/avatar";
+import { InlineVideo } from "@/components/home/inline-video";
 import { Icon } from "@/components/icon";
 import { formatCount, formatDuration, formatTimeAgo } from "@/lib/format";
-import type { Media, Post } from "@/lib/mock-feed";
+import type { MediaView, PostView } from "@/lib/post-view";
 import { colors } from "@/theme/colors";
 
 const CARD_RADIUS = 15;
@@ -19,13 +21,31 @@ const MEDIA_INSET = 2.5;
 const MEDIA_ASPECT = 795 / 500;
 
 type PostCardProps = {
-  post: Post;
+  post: PostView;
+  onLikePress: () => void;
+  onCommentsPress: () => void;
+  onAuthorPress: () => void;
+  onOptionsPress: () => void;
+  onMediaPress?: () => void;
+  /** Hide the "View all comments" preview, e.g. on the post screen that lists them. */
+  hideComments?: boolean;
+  /** Play the visible video inline instead of showing its thumbnail. */
+  playVideos?: boolean;
 };
 
-export function PostCard({ post }: PostCardProps) {
-  const [liked, setLiked] = useState(post.likedByMe);
+export function PostCard({
+  post,
+  onLikePress,
+  onCommentsPress,
+  onAuthorPress,
+  onOptionsPress,
+  onMediaPress,
+  hideComments,
+  playVideos,
+}: PostCardProps) {
   const [saved, setSaved] = useState(false);
-  const likeCount = post.likeCount + (liked === post.likedByMe ? 0 : liked ? 1 : -1);
+  const liked = post.likedByMe;
+  const likeCount = post.likeCount;
 
   return (
     <View
@@ -40,11 +60,8 @@ export function PostCard({ post }: PostCardProps) {
     >
       {/* Author */}
       <View className="flex-row items-center" style={{ paddingLeft: 9.5, paddingRight: 8, paddingTop: 7, paddingBottom: 9.5 }}>
-        <Image
-          source={post.author.avatar}
-          style={{ width: 38, height: 38, borderRadius: 19 }}
-          contentFit="cover"
-        />
+        <Pressable onPress={onAuthorPress} accessibilityRole="button" accessibilityLabel={`Open @${post.author.username}`} className="flex-1 flex-row items-center">
+        <Avatar source={post.author.avatar} name={post.author.username} size={38} />
         <View className="flex-1" style={{ marginLeft: 9 }}>
           <Text style={{ fontSize: 13.5, fontWeight: "600", color: colors.text }}>
             {post.author.username}
@@ -53,12 +70,13 @@ export function PostCard({ post }: PostCardProps) {
             {formatTimeAgo(post.createdAt)}
           </Text>
         </View>
-        <Pressable hitSlop={10} accessibilityRole="button" accessibilityLabel="Post options">
+        </Pressable>
+        <Pressable onPress={onOptionsPress} hitSlop={10} accessibilityRole="button" accessibilityLabel="Post options">
           <Icon name="more-vertical" size={22} />
         </Pressable>
       </View>
 
-      <MediaCarousel media={post.media} />
+      <MediaCarousel media={post.media} onPress={onMediaPress} playVideos={playVideos} />
 
       {/* Actions */}
       <View
@@ -66,7 +84,7 @@ export function PostCard({ post }: PostCardProps) {
         style={{ paddingLeft: 13, paddingRight: 14, marginTop: 12 }}
       >
         <Pressable
-          onPress={() => setLiked((value) => !value)}
+          onPress={onLikePress}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={liked ? "Unlike" : "Like"}
@@ -81,6 +99,7 @@ export function PostCard({ post }: PostCardProps) {
         </Pressable>
 
         <Pressable
+          onPress={onCommentsPress}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel="Comments"
@@ -114,15 +133,17 @@ export function PostCard({ post }: PostCardProps) {
 
       {/* Caption and comments */}
       <View style={{ paddingHorizontal: 11, marginTop: 7 }}>
-        <Text style={styles.line}>
-          <Text style={styles.username}>{post.author.username}</Text> {post.caption}
-        </Text>
-        {post.commentCount > post.previewComments.length ? (
-          <Text style={[styles.line, { color: colors.textMuted }]}>
+        {post.caption ? (
+          <Text style={styles.line}>
+            <Text style={styles.username}>{post.author.username}</Text> {post.caption}
+          </Text>
+        ) : null}
+        {!hideComments && post.commentCount > post.previewComments.length ? (
+          <Text onPress={onCommentsPress} style={[styles.line, { color: colors.textMuted }]}>
             View all {post.commentCount} comments
           </Text>
         ) : null}
-        {post.previewComments.map((comment) => (
+        {(hideComments ? [] : post.previewComments).map((comment) => (
           <Text key={comment.id} style={styles.line}>
             <Text style={styles.username}>{comment.username}</Text>
             {"  "}
@@ -137,7 +158,15 @@ export function PostCard({ post }: PostCardProps) {
   );
 }
 
-function MediaCarousel({ media }: { media: Media[] }) {
+function MediaCarousel({
+  media,
+  onPress,
+  playVideos,
+}: {
+  media: MediaView[];
+  onPress?: () => void;
+  playVideos?: boolean;
+}) {
   const [width, setWidth] = useState(0);
   const [index, setIndex] = useState(0);
   const height = width / MEDIA_ASPECT;
@@ -167,9 +196,16 @@ function MediaCarousel({ media }: { media: Media[] }) {
           pagingEnabled
           showsHorizontalScrollIndicator={false}
           onMomentumScrollEnd={onScrollEnd}
-          renderItem={({ item }) => (
-            <Image source={item.source} style={{ width, height }} contentFit="cover" />
-          )}
+          renderItem={({ item, index: itemIndex }) =>
+            playVideos && item.videoUrl && itemIndex === index ? (
+              <InlineVideo url={item.videoUrl} width={width} height={height} />
+            ) : (
+            <Pressable onPress={onPress} disabled={!onPress} accessibilityRole={onPress ? "button" : undefined}>
+              <Image source={item.source} style={{ width, height, backgroundColor: colors.border }} contentFit="cover" cachePolicy="memory-disk" transition={150} />
+            </Pressable>
+            )
+          }
+          extraData={index}
         />
       ) : null}
 
@@ -192,7 +228,7 @@ function MediaCarousel({ media }: { media: Media[] }) {
         </View>
       ) : null}
 
-      {current?.kind === "video" ? (
+      {current?.kind === "video" && !(playVideos && current.videoUrl) ? (
         <View
           pointerEvents="none"
           className="absolute flex-row items-center"

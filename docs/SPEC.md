@@ -14,7 +14,7 @@ Picgram is a fresh Expo **SDK 58** project (RN 0.88, Expo Router 58, React 19.3)
 - Google sign-in (Clerk). Onboarding sets a unique @username, name, bio and avatar, prefilled from Google.
 - Posts: a carousel of 1–10 images and/or videos (≤60s each, compressed to ~720p on the device) with a caption. The author can **edit the caption** and delete the post.
 - Follow / unfollow (all accounts public, follows take effect immediately).
-- Likes. Flat comments (oldest first). Delete your own comment; a post's author can delete any comment on their post.
+- Likes. Flat comments (oldest first), each of which can be liked (heart + like count on the comment). Delete your own comment; a post's author can delete any comment on their post.
 - 1:1 text DMs, live updates, read receipts, unread badge on the Messages tab. Anyone can DM anyone (except when blocked).
 - Push notifications **for new DMs only**.
 - View and edit your profile; view other users' profiles (posts grid, follower/following counts).
@@ -23,7 +23,7 @@ Picgram is a fresh Expo **SDK 58** project (RN 0.88, Expo Router 58, React 19.3)
 - Delivery: **Play Store internal testing** via EAS Build and Submit.
 
 ### Out of scope (v1)
-iOS and web. Apple and email sign-in. Private accounts and follow requests. Stories and reels. Ranked or suggested feeds. Popular Explore. Replies to comments and comment likes. Group DMs, media in DMs, message requests. Push for likes, comments and follows, and an activity screen. Editing post media. Video transcoding and HLS. Client crash reporting (Sentry). E2E tests. Moderation admin UI (reports are reviewed in the Convex dashboard).
+iOS and web. Apple and email sign-in. Private accounts and follow requests. Stories and reels. Ranked or suggested feeds. Popular Explore. Replies to comments. Group DMs, media in DMs, message requests. Push for likes, comments and follows, and an activity screen. Editing post media. Video transcoding and HLS. Client crash reporting (Sentry). E2E tests. Moderation admin UI (reports are reviewed in the Convex dashboard).
 
 ---
 
@@ -47,7 +47,8 @@ iOS and web. Apple and email sign-in. Private accounts and follow requests. Stor
 | `feedItems` | ownerId, postId, authorId, postCreatedAt | `by_owner_time` (fan-out on write; see Architecture) |
 | `follows` | followerId, followingId | `by_follower`, `by_following`, `by_pair` (unique; no self-follow) |
 | `likes` | postId, userId | `by_post_user` (unique), `by_post` |
-| `comments` | postId, authorId, text (≤500) | `by_post` |
+| `comments` | postId, authorId, text (≤500), likeCount | `by_post` |
+| `commentLikes` | commentId, postId, userId | `by_comment_user` (unique), `by_comment`, `by_post` (post deletion clears them in batches) |
 | `conversations` | userA, userB (sorted pair), lastMessageAt, lastMessagePreview, lastReadAtA, lastReadAtB | `by_pair` (unique), `by_userA_time`, `by_userB_time` |
 | `messages` | conversationId, senderId, text (≤2000) | `by_conversation` |
 | `blocks` | blockerId, blockedId | `by_blocker`, `by_blocked`, `by_pair` |
@@ -66,7 +67,7 @@ Rate limits use the `@convex-dev/rate-limiter` component (no table of our own).
 - **Feed:** **fan-out on write** into `feedItems` (author + followers) using a scheduled batched mutation. Follow backfills the last N posts and unfollow/block removes them. This gives a single index for `usePaginatedQuery`. It's cheap below 1k users.
 - **Counts:** denormalized counters updated in the same mutation as the like, follow or comment.
 - **Push:** on message insert, schedule an action → Expo Push API → FCM. The token is registered with `expo-notifications` and stored on the user.
-- **Account deletion:** the client calls Clerk `user.delete()` → `user.deleted` webhook → a scheduled, batched cascade delete (posts, storage files, likes, comments, follows, feedItems, messages/conversations, blocks), with counters fixed up.
+- **Account deletion:** the client calls Clerk `user.delete()` → `user.deleted` webhook → a scheduled, batched cascade delete (posts, storage files, likes, comments, comment likes, follows, feedItems, messages/conversations, blocks), with counters fixed up.
 
 ## 5. Background work & failure behavior
 - Fan-out, cascade delete and push sends are Convex scheduled functions. They are idempotent (check before insert/delete) and batched to stay inside mutation limits.
@@ -87,7 +88,7 @@ Empty feed, Explore and inbox states. Taken or invalid usernames. Deleted post o
 - Observability: Convex dashboard logs only, plus structured `console.error` in functions.
 
 ## 9. Testing / definition of done
-- `convex-test` unit tests for: delete-own-only (posts and comments), a post author deleting others' comments, unique usernames, follow/unfollow counters, block side effects, rate limits, DM participant access, cascade delete.
+- `convex-test` unit tests for: delete-own-only (posts and comments), a post author deleting others' comments, unique usernames, follow/unfollow counters, comment like toggle and counter, block side effects, rate limits, DM participant access, cascade delete.
 - `npx expo lint` and `npx tsc --noEmit` clean. `npx expo-doctor` passes.
 - Manual QA checklist on a real Android device covering every flow in §2.
 

@@ -19,7 +19,7 @@ import type { Id } from "@convex/_generated/dataModel";
 import { Avatar } from "@/components/avatar";
 import { PostCard } from "@/components/home/post-card";
 import { Icon } from "@/components/icon";
-import { openUser, usePostMenu, useToggleCommentLike, useToggleLike } from "@/hooks/use-post-actions";
+import { openUser, usePostMenu, useToggleCommentLike, useToggleLike, useToggleSave } from "@/hooks/use-post-actions";
 import { errorMessage } from "@/lib/errors";
 import { formatTimeAgo } from "@/lib/format";
 import { toPostView } from "@/lib/post-view";
@@ -37,6 +37,7 @@ export default function PostScreen() {
   const addComment = useMutation(api.comments.add);
   const removeComment = useMutation(api.comments.remove);
   const toggleLike = useToggleLike();
+  const toggleSave = useToggleSave();
   const toggleCommentLike = useToggleCommentLike(postId);
   const openMenu = usePostMenu();
 
@@ -137,6 +138,7 @@ export default function PostScreen() {
               playVideos
               hideComments
               onLikePress={() => toggleLike(view.id)}
+              onSavePress={() => toggleSave(view.id)}
               onCommentsPress={() => undefined}
               onAuthorPress={() => openUser(view.author.username)}
               onOptionsPress={() => openMenu(view, { onDeleted: () => router.back() })}

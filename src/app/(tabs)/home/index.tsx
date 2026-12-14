@@ -9,8 +9,7 @@ import { HomeHeader } from "@/components/home/home-header";
 import { PostCard } from "@/components/home/post-card";
 import { StoriesRow } from "@/components/home/stories-row";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
-import { openPost, openUser, usePostMenu, useToggleLike } from "@/hooks/use-post-actions";
-import { openCreatePost } from "@/lib/create-post";
+import { openPost, openUser, usePostMenu, useToggleLike, useToggleSave } from "@/hooks/use-post-actions";
 import { toPostView } from "@/lib/post-view";
 import { colors } from "@/theme/colors";
 
@@ -22,6 +21,7 @@ export default function HomeScreen() {
   const { results, status, loadMore } = usePaginatedQuery(api.feed.home, {}, { initialNumItems: PAGE_SIZE });
   const storyTray = useQuery(api.stories.tray);
   const toggleLike = useToggleLike();
+  const toggleSave = useToggleSave();
   const openMenu = usePostMenu();
 
   const loadingFirstPage = authLoading || status === "LoadingFirstPage";
@@ -29,7 +29,7 @@ export default function HomeScreen() {
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background, paddingTop: insets.top }}>
       <StatusBar style="dark" />
-      <HomeHeader onCreatePress={openCreatePost} />
+      <HomeHeader />
 
       <FlatList
         data={results}
@@ -40,6 +40,7 @@ export default function HomeScreen() {
             <PostCard
               post={post}
               onLikePress={() => toggleLike(post.id)}
+              onSavePress={() => toggleSave(post.id)}
               onCommentsPress={() => openPost(post.id)}
               onMediaPress={() => openPost(post.id)}
               onAuthorPress={() => openUser(post.author.username)}

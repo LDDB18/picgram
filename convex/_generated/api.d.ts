@@ -20,6 +20,7 @@ import type * as lib_validation from "../lib/validation.js";
 import type * as likes from "../likes.js";
 import type * as messages from "../messages.js";
 import type * as posts from "../posts.js";
+import type * as saves from "../saves.js";
 import type * as seed from "../seed.js";
 import type * as stories from "../stories.js";
 import type * as uploads from "../uploads.js";
@@ -44,6 +45,7 @@ declare const fullApi: ApiFromModules<{
   likes: typeof likes;
   messages: typeof messages;
   posts: typeof posts;
+  saves: typeof saves;
   seed: typeof seed;
   stories: typeof stories;
   uploads: typeof uploads;

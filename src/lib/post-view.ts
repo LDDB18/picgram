@@ -22,6 +22,7 @@ export type PostView = {
   caption: string;
   likeCount: number;
   likedByMe: boolean;
+  savedByMe: boolean;
   commentCount: number;
   previewComments: { id: string; username: string; text: string }[];
   isMine: boolean;
@@ -48,6 +49,7 @@ export function toPostView(post: ServerPost): PostView {
     caption: post.caption,
     likeCount: post.likeCount,
     likedByMe: post.likedByMe,
+    savedByMe: post.savedByMe,
     commentCount: post.commentCount,
     previewComments: post.previewComments.map((comment) => ({
       id: comment._id,

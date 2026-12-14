@@ -5,6 +5,8 @@ export const LIMITS = {
   usernameMax: 30,
   nameMax: 50,
   bioMax: 150,
+  websiteMax: 100,
+  locationMax: 50,
   captionMax: 2200,
   commentMax: 500,
   messageMax: 2000,

@@ -19,14 +19,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@convex/_generated/api";
 import { AppHeader } from "@/components/app-header";
 import { Icon } from "@/components/icon";
-import { HighlightsRow } from "@/components/profile/highlights-row";
 import { ConfirmIdentity } from "@/components/profile/confirm-identity";
 import { ProfileMenu } from "@/components/profile/profile-menu";
 import { PostGrid, ProfileTabs, type ProfileTab } from "@/components/profile/post-grid";
 import { ProfileSummary, type SummaryProfile } from "@/components/profile/profile-summary";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
 import { openPost } from "@/hooks/use-post-actions";
-import { useAuthorGrid } from "@/hooks/use-author-grid";
+import { useAuthorGrid, useSavedGrid } from "@/hooks/use-author-grid";
 import { errorMessage } from "@/lib/errors";
 import { setGuestMode } from "@/lib/guest-mode";
 import { openLegalPage } from "@/lib/legal";
@@ -43,6 +42,7 @@ export default function ProfileScreen() {
   const [tab, setTab] = useState<ProfileTab>("posts");
   const me = useQuery(api.users.me);
   const grid = useAuthorGrid(me?._id);
+  const saved = useSavedGrid(tab === "saved");
 
   if (!isSignedIn) {
     return (
@@ -84,6 +84,8 @@ export default function ProfileScreen() {
     avatar: me.avatarUrl ? { uri: me.avatarUrl } : null,
     cover: myProfile.cover,
     bio: me.bio ? me.bio.split("\n") : [],
+    location: me.location || undefined,
+    website: me.website ? me.website.replace(/^https?:\/\//, "") : undefined,
     postCount: me.postCount,
     followerCount: me.followerCount,
     followingCount: me.followingCount,
@@ -91,7 +93,7 @@ export default function ProfileScreen() {
 
   const onScroll = ({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { layoutMeasurement, contentOffset, contentSize } = nativeEvent;
-    if (layoutMeasurement.height + contentOffset.y > contentSize.height - 400) grid.loadMore();
+    if (layoutMeasurement.height + contentOffset.y > contentSize.height - 400) (tab === "saved" ? saved : grid).loadMore();
   };
 
   // Runs after the user has confirmed it's them. The server deletes the Clerk user
@@ -136,7 +138,8 @@ export default function ProfileScreen() {
       ? grid.posts
       : tab === "reels"
         ? grid.posts.filter((post) => post.kind === "video")
-        : [];
+        : saved.posts;
+  const gridLoading = tab === "saved" ? saved.loading : grid.loading;
 
   return (
     <View className="flex-1" style={{ backgroundColor: colors.background, paddingTop: insets.top }}>
@@ -175,9 +178,6 @@ export default function ProfileScreen() {
             onAvatarPress={() => router.push("/edit-profile")}
           />
           <View style={{ marginTop: 14 }}>
-            <HighlightsRow highlights={myProfile.highlights} />
-          </View>
-          <View style={{ marginTop: 9 }}>
             <ProfileTabs active={tab} onChange={setTab} />
           </View>
           <View style={{ marginTop: 9 }}>
@@ -185,7 +185,7 @@ export default function ProfileScreen() {
               posts={gridPosts}
               onPostPress={openPost}
               emptyLabel={
-                grid.loading
+                gridLoading
                   ? "Loading…"
                   : tab === "saved"
                     ? "No saved posts yet."

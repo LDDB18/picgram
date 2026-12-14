@@ -30,6 +30,26 @@ export function useToggleLike() {
     );
 }
 
+function flipSave<T extends { savedByMe: boolean }>(post: T): T {
+  return { ...post, savedByMe: !post.savedByMe };
+}
+
+/** Save/unsave a post, updating the bookmark instantly. The profile's Saved tab updates from the server. */
+export function useToggleSave() {
+  const toggle = useMutation(api.saves.toggle).withOptimisticUpdate((store, { postId }) => {
+    optimisticallyUpdateValueInPaginatedQuery(store, api.feed.home, {}, (post) =>
+      post._id === postId ? flipSave(post) : post,
+    );
+    const detail = store.getQuery(api.posts.get, { postId });
+    if (detail) store.setQuery(api.posts.get, { postId }, flipSave(detail));
+  });
+
+  return (postId: string) =>
+    toggle({ postId: postId as Id<"posts"> }).catch((error) =>
+      Alert.alert("Couldn't save post", errorMessage(error)),
+    );
+}
+
 /** Like/unlike a comment on the post screen, updating its heart instantly. */
 export function useToggleCommentLike(postId: Id<"posts">) {
   const toggle = useMutation(api.comments.toggleLike).withOptimisticUpdate((store, { commentId }) => {

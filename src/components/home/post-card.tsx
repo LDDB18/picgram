@@ -23,6 +23,7 @@ const MEDIA_ASPECT = 795 / 500;
 type PostCardProps = {
   post: PostView;
   onLikePress: () => void;
+  onSavePress: () => void;
   onCommentsPress: () => void;
   onAuthorPress: () => void;
   onOptionsPress: () => void;
@@ -36,6 +37,7 @@ type PostCardProps = {
 export function PostCard({
   post,
   onLikePress,
+  onSavePress,
   onCommentsPress,
   onAuthorPress,
   onOptionsPress,
@@ -43,7 +45,7 @@ export function PostCard({
   hideComments,
   playVideos,
 }: PostCardProps) {
-  const [saved, setSaved] = useState(false);
+  const saved = post.savedByMe;
   const liked = post.likedByMe;
   const likeCount = post.likeCount;
 
@@ -122,10 +124,10 @@ export function PostCard({
         <View className="flex-1" />
 
         <Pressable
-          onPress={() => setSaved((value) => !value)}
+          onPress={onSavePress}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={saved ? "Remove bookmark" : "Bookmark"}
+          accessibilityLabel={saved ? "Remove from saved" : "Save post"}
         >
           <Icon name="bookmark" size={18} color={saved ? colors.primary : colors.text} />
         </Pressable>

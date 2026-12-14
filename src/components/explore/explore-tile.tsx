@@ -1,31 +1,33 @@
 import { Image } from "expo-image";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/icon";
 import { formatDuration } from "@/lib/format";
-import type { ExploreItem } from "@/lib/mock-explore";
+import type { GridPost } from "@/lib/mock-profile";
 
 type ExploreTileProps = {
-  item: ExploreItem;
+  item: GridPost;
   width: number;
   height: number;
+  onPress: () => void;
 };
 
-export function ExploreTile({ item, width, height }: ExploreTileProps) {
-  const label = `${item.kind === "video" ? "Video" : "Photo"} by ${item.author} in ${item.place}`;
+export function ExploreTile({ item, width, height, onPress }: ExploreTileProps) {
   return (
-    <View
-      accessible
-      accessibilityLabel={label}
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={item.kind === "video" ? "Open video post" : "Open photo post"}
+      className="active:opacity-80"
       style={{ width, height, borderRadius: 6, overflow: "hidden" }}
     >
-      <Image source={item.thumbnail} contentFit="cover" style={{ flex: 1 }} transition={150} />
+      <Image source={item.thumbnail} contentFit="cover" style={{ flex: 1, backgroundColor: "#ECECF2" }} transition={150} />
       {item.kind === "video" ? (
         <View
           className="absolute flex-row items-center rounded-full"
           style={{
             right: 6,
-            ...(item.badgeCorner === "bottom" ? { bottom: 8 } : { top: 7 }),
+            top: 7,
             height: 18,
             paddingLeft: 7,
             paddingRight: 8,
@@ -38,6 +40,6 @@ export function ExploreTile({ item, width, height }: ExploreTileProps) {
           </Text>
         </View>
       ) : null}
-    </View>
+    </Pressable>
   );
 }

@@ -71,41 +71,6 @@ export function ProfileSummary({
           borderTopRightRadius: SHEET_RADIUS,
         }}
       >
-        {/* Avatar overlapping the cover */}
-        <Pressable
-          onPress={onAvatarPress}
-          disabled={!onAvatarPress}
-          accessibilityRole={onAvatarPress ? "button" : "image"}
-          accessibilityLabel={onAvatarPress ? "Change profile photo" : `${profile.username} profile photo`}
-          className="absolute items-center justify-center rounded-full"
-          style={{
-            top: -43,
-            left: 12.5,
-            width: AVATAR_OUTER,
-            height: AVATAR_OUTER,
-            backgroundColor: colors.surface,
-            boxShadow: "0 2px 8px rgba(10,16,45,0.10)",
-            zIndex: 1,
-          }}
-        >
-          <Avatar source={profile.avatar} name={profile.name || profile.username} size={AVATAR_PHOTO} />
-          {onAvatarPress ? (
-          <View
-            className="absolute items-center justify-center rounded-full"
-            style={{
-              left: 75,
-              top: 72,
-              width: 29.5,
-              height: 29.5,
-              backgroundColor: colors.primary,
-              borderWidth: 2,
-              borderColor: colors.surface,
-            }}
-          >
-            <Icon name="camera" size={13} color="#FFFFFF" />
-          </View>
-          ) : null}
-        </Pressable>
 
         {/* Stats */}
         <View className="flex-row items-center" style={{ marginLeft: 128, marginRight: 3, height: 56, marginTop: 4 }}>
@@ -178,6 +143,41 @@ export function ProfileSummary({
           </Pressable>
         </View>
       </View>
+      {/* Avatar overlapping the cover. A child of the outer view so its whole area takes touches on Android. */}
+      <Pressable
+        onPress={onAvatarPress}
+        disabled={!onAvatarPress}
+        accessibilityRole={onAvatarPress ? "button" : "image"}
+        accessibilityLabel={onAvatarPress ? "Change profile photo" : `${profile.username} profile photo`}
+        className="absolute items-center justify-center rounded-full"
+        style={{
+          top: COVER_HEIGHT - SHEET_RADIUS - 43,
+          left: 12.5,
+          width: AVATAR_OUTER,
+          height: AVATAR_OUTER,
+          backgroundColor: colors.surface,
+          boxShadow: "0 2px 8px rgba(10,16,45,0.10)",
+          zIndex: 1,
+        }}
+      >
+        <Avatar source={profile.avatar} name={profile.name || profile.username} size={AVATAR_PHOTO} />
+        {onAvatarPress ? (
+        <View
+          className="absolute items-center justify-center rounded-full"
+          style={{
+            left: 75,
+            top: 72,
+            width: 29.5,
+            height: 29.5,
+            backgroundColor: colors.primary,
+            borderWidth: 2,
+            borderColor: colors.surface,
+          }}
+        >
+          <Icon name="camera" size={13} color="#FFFFFF" />
+        </View>
+        ) : null}
+      </Pressable>
     </View>
   );
 }

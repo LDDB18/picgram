@@ -4,7 +4,7 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { internalMutation, mutation, query } from "./_generated/server";
 import { getViewer, requireUser } from "./lib/auth";
-import { hydratePost } from "./lib/hydrate";
+import { hydratePost, toGridItem } from "./lib/hydrate";
 import { assertValidMedia } from "./lib/media";
 import { cleanText, fail, LIMITS } from "./lib/validation";
 import { addFeedItem } from "./feed";
@@ -89,7 +89,7 @@ export const cleanup = internalMutation({
     }
 
     let remaining = LIMITS.batchSize;
-    for (const table of ["likes", "commentLikes", "comments", "feedItems"] as const) {
+    for (const table of ["likes", "commentLikes", "comments", "feedItems", "saves"] as const) {
       const rows = await ctx.db
         .query(table)
         .withIndex("by_post", (q) => q.eq("postId", postId))
@@ -125,22 +125,29 @@ export const byAuthor = query({
       .order("desc")
       .paginate(paginationOpts);
 
+    const page = await Promise.all(result.page.map((post) => toGridItem(ctx, post)));
+    return { ...result, page };
+  },
+});
+
+/**
+ * Everyone's posts for the Explore grid: newest first, or most liked first.
+ * Posts are public, so guests can browse too. The viewer's own posts are left out.
+ */
+export const explore = query({
+  args: {
+    sort: v.union(v.literal("latest"), v.literal("popular")),
+    paginationOpts: paginationOptsValidator,
+  },
+  handler: async (ctx, { sort, paginationOpts }) => {
+    const viewer = await getViewer(ctx);
+    const result =
+      sort === "popular"
+        ? await ctx.db.query("posts").withIndex("by_likes").order("desc").paginate(paginationOpts)
+        : await ctx.db.query("posts").order("desc").paginate(paginationOpts);
+
     const page = await Promise.all(
-      result.page.map(async (post) => {
-        const cover = post.media[0];
-        const url = cover.thumbStorageId
-          ? await ctx.storage.getUrl(cover.thumbStorageId)
-          : cover.kind === "image"
-            ? await ctx.storage.getUrl(cover.storageId)
-            : null;
-        return {
-          _id: post._id,
-          coverUrl: url,
-          kind: cover.kind,
-          durationMs: cover.durationMs,
-          mediaCount: post.media.length,
-        };
-      }),
+      result.page.filter((post) => post.authorId !== viewer?._id).map((post) => toGridItem(ctx, post)),
     );
     return { ...result, page };
   },

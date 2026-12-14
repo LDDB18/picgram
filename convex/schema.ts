@@ -43,6 +43,8 @@ export default defineSchema({
     username: v.string(),
     name: v.string(),
     bio: v.string(),
+    website: v.optional(v.string()),
+    location: v.optional(v.string()),
     avatarStorageId: v.optional(v.id("_storage")),
     // Profile photo from the identity provider (Google), used until the user uploads one.
     externalImageUrl: v.optional(v.string()),
@@ -63,7 +65,9 @@ export default defineSchema({
     editedAt: v.optional(v.number()),
     // Backdated time, set only on seed data. Real posts use _creationTime.
     createdAt: v.optional(v.number()),
-  }).index("by_author", ["authorId"]),
+  })
+    .index("by_author", ["authorId"])
+    .index("by_likes", ["likeCount"]),
 
   // Fan-out on write: one row per (feed owner, post).
   feedItems: defineTable({
@@ -163,6 +167,15 @@ export default defineSchema({
     authorId: v.id("users"),
     slides: v.array(storySlideValidator),
   }).index("by_author", ["authorId"]),
+
+  // Posts a user bookmarked. Private: only the user sees their saved posts.
+  saves: defineTable({
+    userId: v.id("users"),
+    postId: v.id("posts"),
+  })
+    .index("by_user", ["userId"])
+    .index("by_user_post", ["userId", "postId"])
+    .index("by_post", ["postId"]),
 
   blocks: defineTable({
     blockerId: v.id("users"),

@@ -1,15 +1,21 @@
 import { Pressable, ScrollView, Text } from "react-native";
 
-import { Icon } from "@/components/icon";
-import { exploreCategories, type ExploreCategory } from "@/lib/mock-explore";
+import { Icon, type IconName } from "@/components/icon";
 import { colors } from "@/theme/colors";
+
+export type ExploreSort = "latest" | "popular";
+
+const exploreCategories: { key: ExploreSort; label: string; icon: IconName }[] = [
+  { key: "latest", label: "Latest", icon: "compass" },
+  { key: "popular", label: "Popular", icon: "flame" },
+];
 
 const ACTIVE_TEXT = "#6A2BEA";
 const ACTIVE_BG = "#F2EAFE";
 
 type CategoryChipsProps = {
-  active: ExploreCategory;
-  onChange: (category: ExploreCategory) => void;
+  active: ExploreSort;
+  onChange: (sort: ExploreSort) => void;
 };
 
 export function CategoryChips({ active, onChange }: CategoryChipsProps) {

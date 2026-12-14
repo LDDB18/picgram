@@ -96,6 +96,8 @@ export const me = query({
       username: viewer.username,
       name: viewer.name,
       bio: viewer.bio,
+      website: viewer.website ?? "",
+      location: viewer.location ?? "",
       avatarUrl: await avatarUrl(ctx, viewer),
       followerCount: viewer.followerCount,
       followingCount: viewer.followingCount,
@@ -125,6 +127,8 @@ export const getByUsername = query({
     return {
       ...(await toPublicUser(ctx, user)),
       bio: user.bio,
+      website: user.website ?? "",
+      location: user.location ?? "",
       followerCount: user.followerCount,
       followingCount: user.followingCount,
       postCount: user.postCount,
@@ -153,11 +157,20 @@ export const updateProfile = mutation({
     name: v.optional(v.string()),
     username: v.optional(v.string()),
     bio: v.optional(v.string()),
+    website: v.optional(v.string()),
+    location: v.optional(v.string()),
     avatarStorageId: v.optional(v.id("_storage")),
   },
   handler: async (ctx, args) => {
     const viewer = await requireUser(ctx);
-    const patch: Partial<{ name: string; username: string; bio: string; avatarStorageId: typeof args.avatarStorageId }> = {};
+    const patch: Partial<{
+      name: string;
+      username: string;
+      bio: string;
+      website: string | undefined;
+      location: string | undefined;
+      avatarStorageId: typeof args.avatarStorageId;
+    }> = {};
 
     if (args.name !== undefined) {
       const name = cleanText(args.name, LIMITS.nameMax, "Name");
@@ -165,6 +178,9 @@ export const updateProfile = mutation({
       patch.name = name;
     }
     if (args.bio !== undefined) patch.bio = cleanText(args.bio, LIMITS.bioMax, "Bio");
+    // Empty clears the field.
+    if (args.website !== undefined) patch.website = cleanWebsite(args.website) || undefined;
+    if (args.location !== undefined) patch.location = cleanText(args.location, LIMITS.locationMax, "Location") || undefined;
     if (args.username !== undefined) {
       const username = args.username.trim().toLowerCase();
       if (!USERNAME_PATTERN.test(username)) {
@@ -191,3 +207,18 @@ export const updateProfile = mutation({
     await ctx.db.patch("users", viewer._id, patch);
   },
 });
+
+/** A web address shown on the profile: http(s) only, "https://" added when no scheme is given. */
+function cleanWebsite(value: string): string {
+  const text = cleanText(value, LIMITS.websiteMax, "Website");
+  if (!text) return "";
+  const withScheme = /^https?:\/\//i.test(text) ? text : `https://${text}`;
+  let url: URL;
+  try {
+    url = new URL(withScheme);
+  } catch {
+    fail("INVALID_ARGUMENT", "Enter a valid website, like example.com.");
+  }
+  if (!url.hostname.includes(".")) fail("INVALID_ARGUMENT", "Enter a valid website, like example.com.");
+  return withScheme;
+}

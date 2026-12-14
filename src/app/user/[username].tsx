@@ -148,6 +148,8 @@ export default function UserProfileScreen() {
               avatar: user.avatarUrl ? { uri: user.avatarUrl } : null,
               cover: myProfile.cover,
               bio: user.bio ? user.bio.split("\n") : [],
+              location: user.location || undefined,
+              website: user.website ? user.website.replace(/^https?:\/\//, "") : undefined,
               postCount: user.postCount,
               followerCount: user.followerCount,
               followingCount: user.followingCount,

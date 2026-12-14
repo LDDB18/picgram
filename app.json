@@ -31,7 +31,11 @@
       "expo-video",
       "@clerk/expo",
       "@clerk/expo-google-signin",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "@sentry/react-native/expo",
+        { "url": "https://sentry.io/", "organization": "lddb18", "project": "picgram" }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

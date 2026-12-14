@@ -1,8 +1,7 @@
 import { useQuery } from "convex/react";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
-  Alert,
   FlatList,
   Pressable,
   Text,
@@ -15,12 +14,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { api } from "@convex/_generated/api";
 import { AppHeader } from "@/components/app-header";
 import { Avatar } from "@/components/avatar";
-import { CategoryChips } from "@/components/explore/category-chips";
+import { CategoryChips, type ExploreSort } from "@/components/explore/category-chips";
 import { ExploreTile } from "@/components/explore/explore-tile";
 import { Icon } from "@/components/icon";
 import { TAB_BAR_HEIGHT } from "@/components/tab-bar";
-import { openUser } from "@/hooks/use-post-actions";
-import { filterExplore, type ExploreCategory } from "@/lib/mock-explore";
+import { useExploreGrid } from "@/hooks/use-author-grid";
+import { openPost, openUser } from "@/hooks/use-post-actions";
 import { colors } from "@/theme/colors";
 
 const SIDE = 1;
@@ -31,7 +30,7 @@ const TILE_ASPECT = 137 / 134.5;
 export default function ExploreScreen() {
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
-  const [category, setCategory] = useState<ExploreCategory>("for-you");
+  const [category, setCategory] = useState<ExploreSort>("latest");
   const [query, setQuery] = useState("");
 
   const [debounced, setDebounced] = useState("");
@@ -42,8 +41,9 @@ export default function ExploreScreen() {
   const searching = debounced.length > 0;
   const users = useQuery(api.users.search, searching ? { query: debounced } : "skip");
 
-  // The photo grid is still design data (M6 replaces it with posts.recent); search finds real people.
-  const items = useMemo(() => (searching ? [] : filterExplore(category, "")), [category, searching]);
+  // Search shows people; otherwise the grid shows everyone's posts.
+  const grid = useExploreGrid(category, !searching);
+  const items = searching ? [] : grid.posts;
   const tileWidth = (width - 2 * SIDE - 2 * GAP) / 3;
   const tileHeight = tileWidth * TILE_ASPECT;
 
@@ -52,29 +52,6 @@ export default function ExploreScreen() {
       <StatusBar style="dark" />
       <AppHeader
         style={{ marginTop: 14, height: 53, paddingRight: 21 }}
-        right={
-          <Pressable
-            onPress={() => Alert.alert("Notifications", "Coming soon.")}
-            accessibilityRole="button"
-            accessibilityLabel="Notifications"
-            hitSlop={8}
-            className="active:opacity-60"
-          >
-            <Icon name="bell" size={22} />
-            <View
-              className="absolute rounded-full"
-              style={{
-                top: -1,
-                right: -1,
-                width: 8,
-                height: 8,
-                backgroundColor: "#7B3FF2",
-                borderWidth: 1.5,
-                borderColor: colors.background,
-              }}
-            />
-          </Pressable>
-        }
       />
 
       <FlatList
@@ -127,7 +104,7 @@ export default function ExploreScreen() {
               <TextInput
                 value={query}
                 onChangeText={setQuery}
-                placeholder="Search for users, places or topics"
+                placeholder="Search for people"
                 placeholderTextColor="#5F6680"
                 returnKeyType="search"
                 autoCapitalize="none"
@@ -171,8 +148,17 @@ export default function ExploreScreen() {
             )}
           </View>
         }
+        onEndReached={grid.loadMore}
+        onEndReachedThreshold={0.6}
+        ListEmptyComponent={
+          searching ? undefined : (
+            <Text style={{ textAlign: "center", marginTop: 24, fontSize: 13.5, color: colors.textMuted }}>
+              {grid.loading ? "Loading…" : "No posts to explore yet."}
+            </Text>
+          )
+        }
         renderItem={({ item }) => (
-          <ExploreTile item={item} width={tileWidth} height={tileHeight} />
+          <ExploreTile item={item} width={tileWidth} height={tileHeight} onPress={() => openPost(item.id)} />
         )}
       />
     </View>

@@ -3,11 +3,12 @@ import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
+  Linking,
   Pressable,
   ScrollView,
   Text,
@@ -18,7 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
-import { Icon } from "@/components/icon";
+import { Icon, type IconName } from "@/components/icon";
 import { errorMessage } from "@/lib/errors";
 import { formatDuration } from "@/lib/format";
 import {
@@ -58,7 +59,6 @@ export default function CreatePostScreen() {
   const [sharing, setSharing] = useState(false);
   // Finished uploads survive a failed attempt, so "Share" again only retries what failed.
   const uploaded = useRef(new Map<string, Uploaded>());
-  const openedPicker = useRef(false);
 
   const generateUploadUrl = useMutation(api.uploads.generateUploadUrl);
   const createPost = useMutation(api.posts.create);
@@ -74,6 +74,34 @@ export default function CreatePostScreen() {
       selectionLimit: remaining,
       quality: 1,
     });
+    addAssets(result);
+  };
+
+  const takeWithCamera = async () => {
+    if (MAX_MEDIA - items.length <= 0) return;
+    const permission = await ImagePicker.requestCameraPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert(
+        "Camera access needed",
+        "Allow Picgram to use the camera in your phone's settings to take photos and videos.",
+        permission.canAskAgain
+          ? [{ text: "OK" }]
+          : [
+              { text: "Cancel", style: "cancel" },
+              { text: "Open settings", onPress: () => Linking.openSettings() },
+            ],
+      );
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      mediaTypes: ["images", "videos"],
+      videoMaxDuration: 60,
+      quality: 1,
+    });
+    addAssets(result);
+  };
+
+  const addAssets = (result: ImagePicker.ImagePickerResult) => {
     if (result.canceled) return;
 
     const picked = result.assets.map(fromPickerAsset);
@@ -91,14 +119,6 @@ export default function CreatePostScreen() {
     setItems((current) => [...current, ...accepted].slice(0, MAX_MEDIA));
     setActiveKey((current) => current ?? accepted[0].key);
   };
-
-  // Open the library straight away the first time the screen appears.
-  useEffect(() => {
-    if (openedPicker.current) return;
-    openedPicker.current = true;
-    pick().catch(() => undefined);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const removeItem = (key: string) => {
     uploaded.current.delete(key);
@@ -236,11 +256,7 @@ export default function CreatePostScreen() {
 
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 32 }}>
         {/* Preview */}
-        <Pressable
-          onPress={items.length === 0 ? pick : undefined}
-          disabled={items.length > 0 || sharing}
-          accessibilityRole={items.length === 0 ? "button" : undefined}
-          accessibilityLabel={items.length === 0 ? "Choose photos or videos" : undefined}
+        <View
           className="items-center justify-center"
           style={{
             marginHorizontal: 14,
@@ -273,9 +289,13 @@ export default function CreatePostScreen() {
               <Text style={{ marginTop: 3, fontSize: 12.5, color: colors.textMuted }}>
                 Up to {MAX_MEDIA} items · videos up to 60s
               </Text>
+              <View className="flex-row" style={{ marginTop: 18, gap: 10 }}>
+                <SourceButton icon="image" label="Library" onPress={pick} />
+                <SourceButton icon="camera" label="Camera" onPress={takeWithCamera} />
+              </View>
             </View>
           )}
-        </Pressable>
+        </View>
 
         {/* Selected items */}
         {items.length > 0 ? (
@@ -315,6 +335,25 @@ export default function CreatePostScreen() {
                   }}
                 >
                   <Icon name="plus" size={22} color={colors.textMuted} />
+                </Pressable>
+              ) : null}
+              {items.length < MAX_MEDIA ? (
+                <Pressable
+                  onPress={takeWithCamera}
+                  disabled={sharing}
+                  accessibilityRole="button"
+                  accessibilityLabel="Take a photo or video"
+                  className="items-center justify-center active:opacity-70"
+                  style={{
+                    width: 64,
+                    height: 64,
+                    borderRadius: 10,
+                    borderWidth: 1.5,
+                    borderStyle: "dashed",
+                    borderColor: "#C9CBD9",
+                  }}
+                >
+                  <Icon name="camera" size={22} color={colors.textMuted} />
                 </Pressable>
               ) : null}
             </ScrollView>
@@ -449,6 +488,21 @@ function Thumb({ item, index, selected, status, disabled, onPress, onLongPress, 
           </View>
         </Pressable>
       ) : null}
+    </Pressable>
+  );
+}
+
+function SourceButton({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label === "Camera" ? "Take a photo or video" : "Choose from library"}
+      className="flex-row items-center rounded-full active:opacity-80"
+      style={{ height: 40, paddingHorizontal: 16, backgroundColor: colors.surface, borderWidth: 1, borderColor: "#E3E4EC" }}
+    >
+      <Icon name={icon} size={17} color={colors.primary} />
+      <Text style={{ marginLeft: 7, fontSize: 14, fontWeight: "600", color: colors.text }}>{label}</Text>
     </Pressable>
   );
 }

@@ -69,33 +69,3 @@ export const myProfile: Profile = {
   ],
   saved: [],
 };
-
-export type ProfileDraft = {
-  avatar: ImageSource;
-  name: string;
-  username: string;
-  bio: string;
-  website: string;
-  location: string;
-  isPrivate: boolean;
-};
-
-export const BIO_MAX_LENGTH = 160;
-
-// The edit-profile design shows different sample values from the profile design;
-// both will read the same Convex user document once it exists.
-export const myProfileDraft: ProfileDraft = {
-  avatar: require("../../assets/mock/grid-coast-traveler.jpg"),
-  name: "Benjamin Duquesnoy",
-  username: "bduquesnoy",
-  bio: "Backend engineer, travel lover and\nphotography enthusiast. 🌍 📷\nExploring new places and capturing\nbeautiful moments.",
-  website: "https://bduquesnoy.dev",
-  location: "Berlin, Germany",
-  isPrivate: false,
-};
-
-const USERNAME_PATTERN = /^[a-z0-9._]{3,30}$/;
-
-export function isValidUsername(username: string): boolean {
-  return USERNAME_PATTERN.test(username);
-}

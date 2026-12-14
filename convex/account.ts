@@ -199,6 +199,12 @@ const stages: ((ctx: MutationCtx, userId: Id<"users">) => Promise<number>)[] = [
     await ctx.db.delete("storyDrafts", draft._id);
     return 0;
   },
+  // Posts the user saved.
+  async (ctx, userId) => {
+    const saves = await ctx.db.query("saves").withIndex("by_user", (q) => q.eq("userId", userId)).take(batch);
+    for (const save of saves) await ctx.db.delete("saves", save._id);
+    return saves.length;
+  },
 ];
 
 /** Runs the stages in order, one batch per call, rescheduling itself until all are done. */

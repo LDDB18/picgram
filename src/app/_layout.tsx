@@ -2,6 +2,7 @@ import "../global.css";
 
 import { ClerkProvider, useAuth } from "@clerk/expo";
 import { tokenCache } from "@clerk/expo/token-cache";
+import * as Sentry from "@sentry/react-native";
 import { ConvexReactClient } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { Stack } from "expo-router";
@@ -13,6 +14,15 @@ import { useGuestMode } from "@/lib/guest-mode";
 
 SplashScreen.preventAutoHideAsync();
 
+// Crash and error reporting. Off without a DSN and in development builds.
+// No session replay and no default PII: screens show private messages and photos.
+Sentry.init({
+  dsn: process.env.EXPO_PUBLIC_SENTRY_DSN,
+  enabled: !__DEV__ && !!process.env.EXPO_PUBLIC_SENTRY_DSN,
+  sendDefaultPii: false,
+  tracesSampleRate: 0.2,
+});
+
 const publishableKey: string = (() => {
   const key = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
   if (!key) throw new Error("Missing EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY in .env");
@@ -23,7 +33,7 @@ const convexUrl = process.env.EXPO_PUBLIC_CONVEX_URL;
 if (!convexUrl) throw new Error("Missing EXPO_PUBLIC_CONVEX_URL in .env.local");
 const convex = new ConvexReactClient(convexUrl, { unsavedChangesWarning: false });
 
-export default function RootLayout() {
+function RootLayout() {
   return (
     <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
       <ConvexProviderWithClerk client={convex} useAuth={useAuth}>
@@ -32,6 +42,8 @@ export default function RootLayout() {
     </ClerkProvider>
   );
 }
+
+export default Sentry.wrap(RootLayout);
 
 function RootNavigator() {
   const { isLoaded, isSignedIn } = useAuth();

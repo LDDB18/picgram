@@ -1,12 +1,5 @@
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Text, View, type ViewStyle } from "react-native";
-import Animated, {
-  interpolate,
-  interpolateColor,
-  useAnimatedStyle,
-  useSharedValue,
-  withTiming,
-} from "react-native-reanimated";
 
 import { Icon, type IconName } from "@/components/icon";
 import { colors } from "@/theme/colors";
@@ -124,68 +117,6 @@ export function ValueRow({
         {value || placeholder}
       </Text>
       <Icon name="chevron-right" size={16} />
-    </Pressable>
-  );
-}
-
-const TRACK_WIDTH = 42;
-const TRACK_HEIGHT = 22;
-const THUMB = 18;
-
-export function Toggle({
-  value,
-  onChange,
-  accessibilityLabel,
-}: {
-  value: boolean;
-  onChange: (value: boolean) => void;
-  accessibilityLabel: string;
-}) {
-  const progress = useSharedValue(value ? 1 : 0);
-
-  useEffect(() => {
-    progress.value = withTiming(value ? 1 : 0, { duration: 160 });
-  }, [progress, value]);
-
-  const trackStyle = useAnimatedStyle(() => ({
-    backgroundColor: interpolateColor(progress.value, [0, 1], ["#A9ACBD", colors.primary]),
-  }));
-  const thumbStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: interpolate(progress.value, [0, 1], [2, TRACK_WIDTH - THUMB - 2]) }],
-  }));
-
-  return (
-    <Pressable
-      onPress={() => onChange(!value)}
-      accessibilityRole="switch"
-      accessibilityState={{ checked: value }}
-      accessibilityLabel={accessibilityLabel}
-      hitSlop={8}
-    >
-      <Animated.View
-        style={[
-          {
-            width: TRACK_WIDTH,
-            height: TRACK_HEIGHT,
-            borderRadius: TRACK_HEIGHT / 2,
-            justifyContent: "center",
-          },
-          trackStyle,
-        ]}
-      >
-        <Animated.View
-          style={[
-            {
-              width: THUMB,
-              height: THUMB,
-              borderRadius: THUMB / 2,
-              backgroundColor: "#FFFFFF",
-              boxShadow: "0 1px 3px rgba(10,16,45,0.25)",
-            },
-            thumbStyle,
-          ]}
-        />
-      </Animated.View>
     </Pressable>
   );
 }

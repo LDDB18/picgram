@@ -1,11 +1,14 @@
-import { Image } from "expo-image";
+import { useMutation, useQuery } from "convex/react";
+import type { FunctionReturnType } from "convex/server";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+import { api } from "@convex/_generated/api";
+import { Avatar } from "@/components/avatar";
 import { Icon } from "@/components/icon";
 import {
   Divider,
@@ -13,34 +16,74 @@ import {
   formColors,
   InputBox,
   StatusPill,
-  Toggle,
   ValueRow,
 } from "@/components/edit-profile/fields";
 import { ValueEditor } from "@/components/edit-profile/value-editor";
-import {
-  BIO_MAX_LENGTH,
-  isValidUsername,
-  myProfileDraft,
-  type ProfileDraft,
-} from "@/lib/mock-profile";
+import { errorMessage } from "@/lib/errors";
+import { prepareMedia, uploadFile } from "@/lib/media";
 import { colors } from "@/theme/colors";
 
 const AVATAR = 156;
 const BADGE = 43;
 const SIDE = 19;
 
+// Same limits as convex/lib/validation.ts.
+const BIO_MAX_LENGTH = 150;
+const USERNAME_PATTERN = /^[a-z0-9._]{3,30}$/;
+
 type EditingField = "website" | "location" | null;
+type Me = NonNullable<FunctionReturnType<typeof api.users.me>>;
+type PickedPhoto = { uri: string; width: number; height: number };
 
+type Draft = {
+  name: string;
+  username: string;
+  bio: string;
+  website: string;
+  location: string;
+};
+
+/** Loads the signed-in user's profile, then shows the form filled in with it. */
 export default function EditProfileScreen() {
-  const insets = useSafeAreaInsets();
-  const [draft, setDraft] = useState<ProfileDraft>(myProfileDraft);
-  const [editing, setEditing] = useState<EditingField>(null);
+  const me = useQuery(api.users.me);
+  if (!me) {
+    return (
+      <View className="flex-1 items-center justify-center" style={{ backgroundColor: colors.surface }}>
+        <ActivityIndicator color={colors.primary} />
+      </View>
+    );
+  }
+  return <EditProfileForm me={me} />;
+}
 
-  const update = <K extends keyof ProfileDraft>(key: K, value: ProfileDraft[K]) =>
+function EditProfileForm({ me }: { me: Me }) {
+  const insets = useSafeAreaInsets();
+  const [draft, setDraft] = useState<Draft>({
+    name: me.name,
+    username: me.username,
+    bio: me.bio,
+    website: me.website,
+    location: me.location,
+  });
+  const [photo, setPhoto] = useState<PickedPhoto | null>(null);
+  const [editing, setEditing] = useState<EditingField>(null);
+  const [saving, setSaving] = useState(false);
+
+  const updateProfile = useMutation(api.users.updateProfile);
+  const generateUploadUrl = useMutation(api.uploads.generateUploadUrl);
+
+  const update = <K extends keyof Draft>(key: K, value: Draft[K]) =>
     setDraft((current) => ({ ...current, [key]: value }));
 
-  const usernameValid = isValidUsername(draft.username);
-  const canSave = draft.name.trim().length > 0 && usernameValid;
+  const usernameValid = USERNAME_PATTERN.test(draft.username);
+  const usernameChanged = draft.username !== me.username;
+  const usernameOwner = useQuery(
+    api.users.getByUsername,
+    usernameValid && usernameChanged ? { username: draft.username } : "skip",
+  );
+  const usernameTaken = usernameChanged && usernameOwner != null && !usernameOwner.isMe;
+  const usernameAvailable = usernameChanged && usernameValid && usernameOwner === null;
+  const canSave = draft.name.trim().length > 0 && usernameValid && !usernameTaken && !saving;
 
   const pickPhoto = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -49,19 +92,38 @@ export default function EditProfileScreen() {
       aspect: [1, 1],
       quality: 0.8,
     });
-    if (!result.canceled) update("avatar", { uri: result.assets[0].uri });
+    if (!result.canceled) {
+      const asset = result.assets[0];
+      setPhoto({ uri: asset.uri, width: asset.width, height: asset.height });
+    }
   };
 
-  const save = () => {
+  const save = async () => {
     if (!canSave) {
+      if (saving) return;
       Alert.alert(
         "Check your details",
-        usernameValid ? "Your name can't be empty." : "Usernames use 3–30 lowercase letters, numbers, dots or underscores.",
+        !draft.name.trim()
+          ? "Your name can't be empty."
+          : usernameTaken
+            ? "That username is taken."
+            : "Usernames use 3–30 lowercase letters, numbers, dots or underscores.",
       );
       return;
     }
-    // TODO(M2): persist through the Convex `users.update` mutation.
-    router.back();
+    setSaving(true);
+    try {
+      let avatarStorageId;
+      if (photo) {
+        const prepared = await prepareMedia({ key: photo.uri, kind: "image", ...photo });
+        avatarStorageId = await uploadFile(await generateUploadUrl(), prepared.uri, prepared.mime);
+      }
+      await updateProfile({ ...draft, avatarStorageId });
+      router.back();
+    } catch (error) {
+      setSaving(false);
+      Alert.alert("Couldn't save your profile", errorMessage(error));
+    }
   };
 
   return (
@@ -101,7 +163,11 @@ export default function EditProfileScreen() {
             boxShadow: "0 4px 12px rgba(140,44,241,0.32)",
           }}
         >
-          <Text style={{ fontSize: 16, fontWeight: "600", color: "#FFFFFF" }}>Save</Text>
+          {saving ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={{ fontSize: 16, fontWeight: "600", color: "#FFFFFF" }}>Save</Text>
+          )}
         </Pressable>
       </View>
 
@@ -118,10 +184,10 @@ export default function EditProfileScreen() {
             accessibilityLabel="Change photo"
             style={{ width: AVATAR, height: AVATAR }}
           >
-            <Image
-              source={draft.avatar}
-              contentFit="cover"
-              style={{ width: AVATAR, height: AVATAR, borderRadius: AVATAR / 2 }}
+            <Avatar
+              source={photo ? { uri: photo.uri } : me.avatarUrl ? { uri: me.avatarUrl } : null}
+              name={draft.name || draft.username}
+              size={AVATAR}
             />
             <View
               className="absolute items-center justify-center rounded-full"
@@ -170,8 +236,8 @@ export default function EditProfileScreen() {
         <FieldLabel style={{ marginTop: 15.5 }}>Username</FieldLabel>
         <InputBox
           icon="at-sign"
-          invalid={!usernameValid}
-          trailing={usernameValid ? <StatusPill label="Available" /> : null}
+          invalid={!usernameValid || usernameTaken}
+          trailing={usernameAvailable ? <StatusPill label="Available" /> : null}
         >
           <TextInput
             value={draft.username}
@@ -189,12 +255,14 @@ export default function EditProfileScreen() {
             marginTop: 3.5,
             fontSize: 14,
             lineHeight: 19,
-            color: usernameValid ? formColors.label : formColors.danger,
+            color: usernameValid && !usernameTaken ? formColors.label : formColors.danger,
           }}
         >
-          {usernameValid
-            ? `picgram.com/${draft.username}`
-            : "3–30 lowercase letters, numbers, dots or underscores"}
+          {!usernameValid
+            ? "3–30 lowercase letters, numbers, dots or underscores"
+            : usernameTaken
+              ? "That username is taken"
+              : `@${draft.username}`}
         </Text>
 
         {/* Bio */}
@@ -251,29 +319,6 @@ export default function EditProfileScreen() {
           <Divider />
         </View>
 
-        {/* Privacy */}
-        <View className="flex-row items-center" style={{ height: 65 }}>
-          <View
-            className="items-center justify-center rounded-full"
-            style={{ marginLeft: 1, width: 33, height: 33, backgroundColor: formColors.accentSoft }}
-          >
-            <Icon name="lock" size={18} color={formColors.accent} />
-          </View>
-          <View className="flex-1" style={{ marginLeft: 11, marginBottom: 9 }}>
-            <Text style={{ fontSize: 15.5, fontWeight: "600", color: colors.text }}>
-              Private profile
-            </Text>
-            <Text style={{ fontSize: 12.5, color: formColors.value }}>
-              Only approved followers can see your posts
-            </Text>
-          </View>
-          <Toggle
-            value={draft.isPrivate}
-            onChange={(value) => update("isPrivate", value)}
-            accessibilityLabel="Private profile"
-          />
-        </View>
-        <Divider />
       </ScrollView>
 
       {editing ? (

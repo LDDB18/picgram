@@ -50,6 +50,13 @@ export async function hydratePost(
         .unique()) !== null
     : false;
 
+  const savedByMe = viewerId
+    ? (await ctx.db
+        .query("saves")
+        .withIndex("by_user_post", (q) => q.eq("userId", viewerId).eq("postId", post._id))
+        .unique()) !== null
+    : false;
+
   const previewCount = options.previewComments ?? 0;
   const previewComments =
     previewCount > 0
@@ -81,9 +88,27 @@ export async function hydratePost(
     likeCount: post.likeCount,
     commentCount: post.commentCount,
     likedByMe,
+    savedByMe,
     isMine: viewerId === post.authorId,
     author: await toPublicUser(ctx, author),
     media,
     previewComments,
+  };
+}
+
+/** A post as a profile-grid tile: its first item's still image. */
+export async function toGridItem(ctx: QueryCtx, post: Doc<"posts">) {
+  const cover = post.media[0];
+  const url = cover.thumbStorageId
+    ? await ctx.storage.getUrl(cover.thumbStorageId)
+    : cover.kind === "image"
+      ? await ctx.storage.getUrl(cover.storageId)
+      : null;
+  return {
+    _id: post._id,
+    coverUrl: url,
+    kind: cover.kind,
+    durationMs: cover.durationMs,
+    mediaCount: post.media.length,
   };
 }

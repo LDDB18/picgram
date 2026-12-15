@@ -1,56 +1,143 @@
-# Welcome to your Expo app 👋
+<div align="center">
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+# Picgram
 
-## Get started
+**Capture. Share. Discover.**
 
-1. Install dependencies
+A photo and video sharing app for Android, built with Expo, React Native and Convex.
+
+<img src="legal/site/images/ex1.webp" width="250" alt="Picgram sign-in screen with Google and email options" />
+<img src="legal/site/images/ex2.webp" width="250" alt="Home feed with photo posts, likes and comments" />
+<img src="legal/site/images/ex3.webp" width="250" alt="Direct message conversation with shared photos" />
+
+**[Ask to test the app](#test-the-app)**
+
+</div>
+
+## About
+
+Picgram is a social app for sharing moments with the people you follow. You can post photos and videos, publish stories that disappear after 24 hours, and chat privately. Feeds, likes and messages update in real time.
+
+The app is in testing and isn't on Google Play yet.
+
+## Features
+
+- **Feed:** posts from the people you follow, with likes, comments and saved posts.
+- **Posts:** up to 10 photos or videos each, from your library or the camera. Videos can be up to 60 seconds long.
+- **Stories:** text, stickers, locations and filters, with drafts and view counts.
+- **Messages:** one-to-one chat with photo sharing, read receipts and unread counts.
+- **Explore:** the latest and most popular posts, plus people search.
+- **Profiles:** photo, bio, website and location, with your posts and your private saved posts.
+- **Accounts:** sign in with Google or email, browse as a guest, and delete your account from the app.
+
+## Test the app
+
+Want to try Picgram on your Android phone? **[Open an issue on GitHub](https://github.com/LDDB18/picgram/issues/new?title=I%20want%20to%20test%20Picgram)** with your phone model and Android version, and I'll reply with how to get a test build.
+
+Issues are public, so please don't post your email address or other personal details. Bug reports and feedback are welcome there too.
+
+## Tech stack
+
+| Area | Technology |
+| --- | --- |
+| App | Expo SDK 58, React Native 0.88, React 19, TypeScript |
+| Navigation | Expo Router with typed routes |
+| Styling and motion | NativeWind (Tailwind CSS), Reanimated |
+| Backend | Convex: database, server functions, file storage and scheduled jobs |
+| Authentication | Clerk: native Google sign-in and email |
+| Media | expo-image, expo-video, expo-image-picker, react-native-compressor |
+| Error monitoring | Sentry, in release builds only |
+| Builds | EAS Build and EAS Submit |
+
+## How it works
+
+```mermaid
+flowchart LR
+    App["Picgram app<br/>Expo + React Native"]
+    Clerk["Clerk<br/>authentication"]
+    Convex["Convex<br/>functions + database"]
+    Files["Convex<br/>file storage"]
+    Sentry["Sentry<br/>error reports"]
+
+    App -->|sign in| Clerk
+    Clerk -->|session token| App
+    App <-->|real-time queries, mutations| Convex
+    App -->|compressed media| Files
+    Convex -->|delete account| Clerk
+    App -.->|errors| Sentry
+```
+
+- **Real-time data:** screens subscribe to Convex queries and update when the data changes. Likes and saves show instantly through optimistic updates.
+- **Fast feed reads:** a new post is copied into each follower's feed in background batches, so loading the feed doesn't require searching every followed account.
+- **Media pipeline:** photos are resized to 1080 px and videos are compressed on the phone before upload. The server then checks each file's type and size.
+- **Story expiry:** stories last 24 hours, and an hourly job deletes the expired ones.
+- **Account deletion:** a server action deletes the Clerk user, then removes the profile and the rest of the user's data in batches. The Clerk secret key never reaches the app.
+
+### Project structure
+
+```text
+src/
+  app/          Screens and navigation (Expo Router)
+  components/   UI components, grouped by feature
+  hooks/        Shared data and action hooks
+  lib/          Media, formatting and other helpers
+convex/         Database schema and server functions
+assets/         Icons and images
+docs/           Product spec and implementation plan
+legal/          Terms of service and landing page
+scripts/        Demo data seeding
+```
+
+## Run it locally
+
+You need Node.js, Android Studio with an emulator or a connected phone, and free [Convex](https://convex.dev) and [Clerk](https://clerk.com) accounts. Picgram uses native modules, so it doesn't run in Expo Go.
+
+1. **Install the project**
 
    ```bash
+   git clone https://github.com/LDDB18/picgram.git
+   cd picgram
    npm install
    ```
 
-2. Start the app
+2. **Add your keys** in a `.env` file at the project root:
 
    ```bash
-   npx expo start
+   EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY=
+   EXPO_PUBLIC_CLERK_GOOGLE_WEB_CLIENT_ID=   # for Google sign-in
+   EXPO_PUBLIC_SENTRY_DSN=                   # optional
    ```
 
-In the output, you'll find options to open the app in a
+3. **Set up Convex.** Enable the Convex integration in your Clerk dashboard, then start the backend. The first run creates your deployment and writes its URL to `.env.local`.
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+   ```bash
+   npx convex dev
+   ```
 
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+   If it asks for missing variables, set them from a second terminal:
 
-## Get a fresh project
+   ```bash
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN <your Clerk Frontend API URL>
+   npx convex env set CLERK_SECRET_KEY <your Clerk secret key>
+   ```
 
-When you're ready, run:
+   Keep `CLERK_SECRET_KEY` in Convex only. Never add it to `.env` with an `EXPO_PUBLIC_` prefix, because those values ship inside the app.
 
-```bash
-npm run reset-project
-```
+4. **Build and open the app** in another terminal, with `npx convex dev` still running:
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+   ```bash
+   npm run android
+   ```
 
-### Other setup steps
+Google sign-in also needs an Android OAuth client in Google Cloud for the package name `com.benj.picgram` and your signing key's SHA-1.
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+### Useful commands
 
-## Learn more
-
-To learn more about developing your project with Expo, look at the following resources:
-
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
-
-## Join the community
-
-Join our community of developers creating universal apps.
-
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+| Command | What it does |
+| --- | --- |
+| `npm start` | Start the development server |
+| `npm run seed` | Replace the demo data in your Convex deployment |
+| `npm run seed:clear` | Remove the demo data |
+| `npm run lint` | Check code style |
+| `npm run typecheck` | Check TypeScript types |
+| `npx eas-cli@latest build --platform android --profile preview` | Build an installable test APK |
